@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: >
+          sudo apt-get update && sudo apt-get install -y
+          clang-format-18 clang-tidy-18 cppcheck libgtest-dev qt6-base-dev shellcheck yamllint
+      - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++-18 -DSNAKE_BUILD_TESTS=ON
+      - run: cmake --build build -j "$(nproc)"
+      - run: tools/lint.sh build
+
+  build:
+    name: ${{ matrix.qt }} ${{ matrix.compiler }} ${{ matrix.type }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        qt: [Qt6, Qt5]
+        compiler: [g++-13, clang++-18]
+        type: [Debug, Release]
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: >
+          sudo apt-get update && sudo apt-get install -y fonts-dejavu-core libgtest-dev
+          ${{ matrix.qt == 'Qt6' && 'qt6-base-dev' || 'qtbase5-dev' }}
+      - run: >
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DCMAKE_BUILD_TYPE=${{ matrix.type }}
+          -DSNAKE_BUILD_TESTS=ON -DSNAKE_WERROR=ON
+      - run: cmake --build build -j "$(nproc)"
+      - run: ctest --test-dir build --output-on-failure
+      # The game must not depend on the folder that it is started from. Code 124 means that it was still running.
+      - name: Install and run
+        run: |
+          sudo cmake --install build
+          cd /
+          code=0
+          QT_QPA_PLATFORM=offscreen timeout 5 /usr/local/bin/Snake || code=$?
+          test "$code" = 124
+
+  sanitizers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core libgtest-dev qt6-base-dev
+      - run: >
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_BUILD_TYPE=Debug
+          -DSNAKE_BUILD_TESTS=ON -DSNAKE_SANITIZE=ON
+      - run: cmake --build build -j "$(nproc)"
+      - run: ctest --test-dir build --output-on-failure
+
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core libgtest-dev qt6-base-dev
+      - run: >
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=g++-13 -DCMAKE_BUILD_TYPE=Debug
+          -DSNAKE_BUILD_TESTS=ON -DSNAKE_COVERAGE=ON
+      - run: cmake --build build -j "$(nproc)"
+      - run: ctest --test-dir build --output-on-failure
+      # main() only opens the window: the "Install and run" step above covers it.
+      - run: >
+          pipx run gcovr==8.9 --root . --filter src/ --exclude src/main.cpp --gcov-executable gcov-13
+          --exclude-throw-branches --exclude-noncode-lines --merge-lines --print-summary
+          --fail-under-line 100 build
+
+  # One name to require before a merge, whatever jobs there are.
+  ci-ok:
+    if: always()
+    needs: [lint, build, sanitizers, coverage]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = false
