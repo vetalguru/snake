@@ -72,4 +72,4 @@ Thumbs.db
 *.exe
 
 # Directories
-build
+build*/
