@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Snake
+Name[ru]=Змейка
+Name[uk]=Змійка
+Comment=Classic Snake game
+Comment[ru]=Классическая змейка
+Comment[uk]=Класична змійка
+Exec=Snake
+Icon=snake
+Categories=Game;ArcadeGame;
+Terminal=false

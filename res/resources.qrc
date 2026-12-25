@@ -4,5 +4,6 @@
         <file>apple.png</file>
         <file>body.png</file>
         <file>head.png</file>
+        <file>snake.png</file>
     </qresource>
 </RCC>

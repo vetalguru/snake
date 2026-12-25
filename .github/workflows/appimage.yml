@@ -1,0 +1,71 @@
+name: AppImage
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Debian 12 has an old enough glibc for the file to run on most systems.
+  build:
+    runs-on: ubuntu-24.04
+    container: debian:12
+    timeout-minutes: 20
+    steps:
+      - run: >
+          apt-get update && apt-get install -y --no-install-recommends
+          ca-certificates cmake curl file g++ git libgl-dev make qmake6 qt6-base-dev
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: tools/build-appimage.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appimage
+          path: Snake-*.AppImage
+          if-no-files-found: error
+
+  # This system has no Qt, so the game runs with what is in the file. EGL and OpenGL belong to the graphics
+  # driver, so they are never in an AppImage. Every desktop has them, but this server does not.
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: appimage
+      - run: sudo apt-get update && sudo apt-get install -y imagemagick libegl1 libgl1 libopengl0 xdotool xvfb
+      - run: |
+          if ldconfig -p | grep -E 'libQt[56]'; then exit 1; fi
+          chmod +x Snake-*.AppImage
+          tools/test-appimage.sh Snake-*.AppImage
+          ls -l Snake-*.AppImage
+
+  attach:
+    if: github.event_name == 'release'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: appimage
+      - name: The version in the file name must be the version of the release
+        run: test -f "Snake-${TAG#v}-x86_64.AppImage"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+      - run: gh release upload "$TAG" Snake-*.AppImage --repo "$GITHUB_REPOSITORY" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
