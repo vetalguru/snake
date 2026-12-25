@@ -19,6 +19,16 @@ field or into itself. Fill the whole field to win.
 
 The game pauses by itself when another window comes to the front.
 
+## Download
+
+Every [release](https://github.com/vetalguru/snake/releases) has an AppImage for 64-bit x86 Linux: one file with Qt
+inside, nothing to install. It needs glibc 2.36 or later (Debian 12, Ubuntu 22.10, Fedora 37 and newer).
+
+```sh
+chmod +x Snake-*-x86_64.AppImage
+./Snake-*-x86_64.AppImage
+```
+
 ## Build
 
 Needs CMake 3.16, a compiler with C++17, and Qt 6 or Qt 5.
@@ -45,6 +55,10 @@ ctest --test-dir build --output-on-failure    # needs no screen
 tools/lint.sh build                           # configure with -DCMAKE_CXX_COMPILER=clang++ for this
 ```
 
+`tools/build-appimage.sh` makes the AppImage, and `tools/test-appimage.sh` plays it on a virtual screen. When a release
+is published, the "AppImage" workflow builds the file and attaches it to the release.
+
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The AppImage also contains Qt and other libraries under licenses of their own, Qt under the
+[LGPL v3](https://www.gnu.org/licenses/lgpl-3.0.html). Their texts are inside, in `usr/share/doc`.

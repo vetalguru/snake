@@ -61,6 +61,10 @@ include(GNUInstallDirs)
 install(TARGETS Snake
     BUNDLE DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+if(UNIX AND NOT APPLE)
+    install(FILES res/snake.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES res/snake.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
+endif()
 
 if(SNAKE_BUILD_TESTS)
     enable_testing()
