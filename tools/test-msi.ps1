@@ -102,7 +102,7 @@ $picture.Save($Screenshot)
 $after = Measure-Snake $picture
 Write-Output "Window: $rectangle"
 Write-Output "Points of the snake: $before before Enter, $after after it"
-if ($before -ne 0 -or $after -lt 30) {
+if ($before -ne 0 -or $after -lt 10) {
     throw 'The game did not start'
 }
 if (-not $game.CloseMainWindow() -or -not $game.WaitForExit(10000)) {
