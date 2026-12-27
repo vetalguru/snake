@@ -25,6 +25,9 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++-18 -DSNAKE_BUILD_TESTS=ON
       - run: cmake --build build -j "$(nproc)"
       - run: tools/lint.sh build
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: Invoke-ScriptAnalyzer -Path tools -Recurse -EnableExit
 
   build:
     name: ${{ matrix.qt }} ${{ matrix.compiler }} ${{ matrix.type }}
@@ -54,6 +57,23 @@ jobs:
           code=0
           QT_QPA_PLATFORM=offscreen timeout 5 /usr/local/bin/Snake || code=$?
           test "$code" = 124
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
+        with:
+          msystem: CLANG64
+          update: true
+          pacboy: clang:p cmake:p gtest:p ninja:p qt6-base:p
+      - run: cmake -S . -B build -G Ninja -DSNAKE_BUILD_TESTS=ON -DSNAKE_WERROR=ON
+      - run: cmake --build build
+      - run: ctest --test-dir build --output-on-failure
 
   sanitizers:
     runs-on: ubuntu-24.04
@@ -87,7 +107,7 @@ jobs:
   # One name to require before a merge, whatever jobs there are.
   ci-ok:
     if: always()
-    needs: [lint, build, sanitizers, coverage]
+    needs: [lint, build, windows, sanitizers, coverage]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

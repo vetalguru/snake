@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(Snake VERSION 1.1.0 DESCRIPTION "Classic Snake game" LANGUAGES CXX)
+project(Snake VERSION 1.2.0 DESCRIPTION "Classic Snake game" LANGUAGES CXX)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
@@ -56,6 +56,11 @@ set_target_properties(Snake PROPERTIES
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE TRUE)
+if(WIN32)
+    enable_language(RC)
+    configure_file(res/snake.rc.in snake.rc @ONLY)
+    target_sources(Snake PRIVATE "${PROJECT_BINARY_DIR}/snake.rc" res/snake.ico)
+endif()
 
 include(GNUInstallDirs)
 install(TARGETS Snake
@@ -64,7 +69,12 @@ install(TARGETS Snake
 if(UNIX AND NOT APPLE)
     install(FILES res/snake.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES res/snake.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
+    install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/snake RENAME copyright)
+elseif(WIN32)
+    configure_file(LICENSE LICENSE.txt COPYONLY)
+    install(FILES "${PROJECT_BINARY_DIR}/LICENSE.txt" DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
+include(cmake/packages.cmake)
 
 if(SNAKE_BUILD_TESTS)
     enable_testing()
