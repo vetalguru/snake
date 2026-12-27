@@ -21,6 +21,8 @@ if(WIN32)
     set(CPACK_WIX_UPGRADE_GUID 0E34BB1D-C774-42D9-B9C3-1722DF2F9852)
     set(CPACK_WIX_PRODUCT_ICON "${PROJECT_SOURCE_DIR}/res/snake.ico")
     set(CPACK_WIX_PROPERTY_ARPURLINFOABOUT ${CPACK_PACKAGE_HOMEPAGE_URL})
+    # Without this the shortcut is only for the user who runs the installer (CMP0172).
+    set(CPACK_WIX_INSTALL_SCOPE perMachine)
     # A shortcut right in the start menu, not in a folder of its own.
     set(CPACK_PACKAGE_EXECUTABLES Snake Snake)
     set(CPACK_WIX_PROGRAM_MENU_FOLDER ".")
