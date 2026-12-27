@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the game on a virtual screen, presses Enter and looks for the snake.
 #
-# Usage: tools/test-appimage.sh <Snake AppImage or program>
+# Usage: tools/test-game.sh <Snake AppImage or program>
 # Needs xvfb, xdotool and ImageMagick.
 set -euo pipefail
 

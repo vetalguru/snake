@@ -21,13 +21,18 @@ The game pauses by itself when another window comes to the front.
 
 ## Download
 
-Every [release](https://github.com/vetalguru/snake/releases) has an AppImage for 64-bit x86 Linux: one file with Qt
-inside, nothing to install. It needs glibc 2.36 or later (Debian 12, Ubuntu 22.10, Fedora 37 and newer).
+Every [release](https://github.com/vetalguru/snake/releases) has these files, all for 64-bit x86:
 
-```sh
-chmod +x Snake-*-x86_64.AppImage
-./Snake-*-x86_64.AppImage
-```
+| File | System | How to start |
+| --- | --- | --- |
+| `Snake-*.msi` | Windows 10 and 11 | open it, then find Snake in the start menu |
+| `snake_*.deb` | Ubuntu 22.04, Debian 12 and newer | `sudo apt install ./snake_*_amd64.deb`, then find Snake in the menu |
+| `Snake-*.AppImage` | other Linux with glibc 2.36 or later | `chmod +x Snake-*.AppImage`, then `./Snake-*.AppImage` |
+
+The MSI has no digital signature, so Windows may warn about an unknown publisher: choose "More info" and "Run anyway".
+
+To remove the game, use "Installed apps" in the settings of Windows or `sudo apt remove snake`. The AppImage installs
+nothing: just delete it.
 
 ## Build
 
@@ -41,7 +46,7 @@ build/Snake
 ```
 
 `sudo cmake --install build` installs the game for all users. CI builds and tests it on Ubuntu 24.04 with Qt 6.4 and
-Qt 5.15.
+Qt 5.15, and on Windows with Qt 6 from [MSYS2](https://www.msys2.org).
 
 ## Development
 
@@ -55,10 +60,16 @@ ctest --test-dir build --output-on-failure    # needs no screen
 tools/lint.sh build                           # configure with -DCMAKE_CXX_COMPILER=clang++ for this
 ```
 
-`tools/build-appimage.sh` makes the AppImage, and `tools/test-appimage.sh` plays it on a virtual screen. When a release
-is published, the "AppImage" workflow builds the file and attaches it to the release.
+| File | How to make it | How to test it |
+| --- | --- | --- |
+| AppImage | `tools/build-appimage.sh` | `tools/test-game.sh` plays it on a virtual screen |
+| deb | `cpack -G DEB` in the build directory | `tools/test-deb.sh` installs it, plays the game and removes it |
+| MSI | `tools/build-msi.sh` in MSYS2, needs WiX Toolset 3 | `tools/test-msi.ps1` does the same on Windows |
+
+When a release is published, the "Packages" workflow builds and tests the three files and attaches them to the release.
+The tag must be the version from `CMakeLists.txt` with a "v" in front.
 
 ## License
 
-[MIT](LICENSE). The AppImage also contains Qt and other libraries under licenses of their own, Qt under the
-[LGPL v3](https://www.gnu.org/licenses/lgpl-3.0.html). Their texts are inside, in `usr/share/doc`.
+[MIT](LICENSE). The AppImage and the MSI also contain Qt and other libraries under licenses of their own, Qt under
+the [LGPL v3](https://www.gnu.org/licenses/lgpl-3.0.html). Their texts are inside, in `usr/share/doc` and `licenses`.
