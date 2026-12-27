@@ -61,6 +61,7 @@ Start-Sleep 2
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type -Namespace Native -Name Window -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, [Out] int[] rectangle);
 '@
 
 function Get-Screen {
@@ -72,11 +73,17 @@ function Get-Screen {
     $picture
 }
 
-# Every fourth pixel in every fourth line is enough: a segment of the snake is 20 pixels wide.
+# Only the middle of the window, where the snake starts: the icon of the game in the title and in the taskbar has
+# the same colors. Every second pixel in every second line is enough.
+$rectangle = [int[]]::new(4)
+[void] [Native.Window]::GetWindowRect($game.MainWindowHandle, $rectangle)
+$left, $top, $right, $bottom = $rectangle
+$quarter = [int] (($bottom - $top) / 4)
+
 function Measure-Snake([Drawing.Bitmap] $Picture) {
     $count = 0
-    for ($y = 0; $y -lt $Picture.Height; $y += 4) {
-        for ($x = 0; $x -lt $Picture.Width; $x += 4) {
+    for ($y = $top + $quarter; $y -lt $bottom - $quarter; $y += 2) {
+        for ($x = $left; $x -lt $right; $x += 2) {
             $color = $Picture.GetPixel($x, $y)
             if ($color.G -eq 255 -and $color.R -ge 64 -and $color.R -lt 112 -and $color.B -ge 64 -and $color.B -lt 112) {
                 ++$count
@@ -89,12 +96,13 @@ function Measure-Snake([Drawing.Bitmap] $Picture) {
 $before = Measure-Snake (Get-Screen)
 [void] [Native.Window]::SetForegroundWindow($game.MainWindowHandle)
 [Windows.Forms.SendKeys]::SendWait('{ENTER}')
-Start-Sleep 1
+Start-Sleep -Milliseconds 700
 $picture = Get-Screen
 $picture.Save($Screenshot)
 $after = Measure-Snake $picture
+Write-Output "Window: $rectangle"
 Write-Output "Points of the snake: $before before Enter, $after after it"
-if ($before -ne 0 -or $after -lt 20) {
+if ($before -ne 0 -or $after -lt 30) {
     throw 'The game did not start'
 }
 if (-not $game.CloseMainWindow() -or -not $game.WaitForExit(10000)) {
